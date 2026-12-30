@@ -1,99 +1,54 @@
 <!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>正误分析 · 设置</title>
-    <link rel="stylesheet" href="./style.css" />
-  </head>
-  <body>
-    <header class="head">
-      <h1>正误分析</h1>
-      <p class="sub">在任意网页划选文字，右键即可分析正误</p>
-    </header>
-
-    <section class="block">
-      <h2>LLM 配置</h2>
-      <p class="hint">
-        你的 Key 只保存在本机浏览器（<code>chrome.storage.local</code>），
-        不上传任何服务器。请求由浏览器直连你填的服务商。
-      </p>
-
-      <label class="field">
-        <span class="field-label">服务商协议</span>
-        <select id="provider">
-          <option value="openai">OpenAI 兼容（MiniMax / DeepSeek / Kimi / Qwen…）</option>
-          <option value="anthropic">Anthropic（Claude）</option>
-        </select>
-      </label>
-
-      <label class="field">
-        <span class="field-label">Base URL</span>
-        <input type="text" id="baseUrl" placeholder="https://api.minimax.cn/v1" spellcheck="false" />
-      </label>
-
-      <label class="field">
-        <span class="field-label">模型名</span>
-        <input type="text" id="model" placeholder="MiniMax-M3.1-Flash / gpt-4o-mini / claude-3-5-haiku" spellcheck="false" />
-      </label>
-
-      <label class="field">
-        <span class="field-label">API Key</span>
-        <input type="password" id="apiKey" placeholder="粘贴你的 Key" spellcheck="false" />
-        <span class="hint" id="keyState"></span>
-      </label>
-
-      <label class="field">
-        <span class="field-label">
-          最大输出 token
-          <span class="hint inline">推理模型需要给思考留空间，8192 是稳妥值</span>
-        </span>
-        <input type="number" id="maxTokens" min="256" step="256" value="8192" />
-      </label>
-
-      <label class="field">
-        <span class="field-label">
-          推理强度
-          <span class="hint inline">
-            抽取与判断是简单活，深度思考纯属浪费。调低能快一个数量级
-            （实测 4.8s vs 20–70s）。
-          </span>
-        </span>
-        <select id="reasoningEffort">
-          <option value="low">低（推荐，最快）</option>
-          <option value="medium">中</option>
-          <option value="high">高</option>
-          <option value="">不设置（服务商不支持时选这个）</option>
-        </select>
-      </label>
-
-      <label class="switch-row">
-        <input type="checkbox" id="enableSearch" />
-        <span class="switch-label">
-          深度搜索
-          <span class="hint">用 Bing 检索与原文相关的资料，作为判断依据</span>
-        </span>
-      </label>
-
-      <div class="row">
-        <button type="button" class="btn btn-primary" id="saveBtn">保存配置</button>
-        <button type="button" class="btn" id="testBtn">测试连通性</button>
-      </div>
-      <p class="status" id="status"></p>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>正误分析 · 工作台</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+  <header class="head">
+    <div class="brand-mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="M19.5 9.5a8 8 0 1 1-5-5M8 11.5l3 3L21 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="brand"><div class="eyebrow">CLAIM CHECK</div><h1>正误分析<span class="brand-dot">.</span></h1></div>
+    <span class="local-pill"><i></i> 本机优先</span>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="工作台导航">
+    <button id="tab-work" role="tab" data-tab="work" aria-controls="panel-work" aria-selected="true">工作台</button>
+    <button id="tab-history" role="tab" data-tab="history" aria-controls="panel-history" aria-selected="false" tabindex="-1">历史记录 <span id="historyCount" class="tab-count">0</span></button>
+    <button id="tab-settings" role="tab" data-tab="settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">设置</button>
+  </nav>
+  <main class="content">
+    <section id="panel-work" role="tabpanel" aria-labelledby="tab-work">
+      <div class="intro"><span class="eyebrow">THINK BEFORE YOU BELIEVE</span><h2>让判断，多一份依据。</h2><p>拆解论证，追溯证据，也让表达更清楚。</p><svg class="intro-art" aria-hidden="true" width="80" height="80" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="32" stroke="currentColor"/><circle cx="40" cy="40" r="20" stroke="currentColor"/><path d="M40 0v80M0 40h80M23 42l11 11 25-28" stroke="currentColor" stroke-width="1.3"/></svg></div>
+      <div class="setup-note" id="setupNote" hidden><div><strong>先连接你的模型</strong><p>填入 API Key 后，就能开始第一次分析。</p></div><button class="text-btn" data-go="settings">去配置 →</button></div>
+      <section class="card compose-card">
+        <div class="card-head"><h2>有一段话，想看清楚</h2><span class="badge">文本分析</span></div>
+        <label class="sr-only" for="inputText">需要分析或美化的原文</label>
+        <textarea id="inputText" rows="5" maxlength="4000" placeholder="粘贴一段观点、断言或评论…"></textarea>
+        <div class="input-meta"><button class="text-btn example-btn" id="exampleBtn">试试示例</button><span id="charCount">0 / 4000</span></div>
+        <div class="row"><button class="btn btn-primary" id="analyzeBtn">分析正误 <span aria-hidden="true">↗</span></button><button class="btn" id="polishBtn">美化表达</button></div>
+        <p id="workStatus" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <div class="how-to"><span class="step-number">↖</span><div><strong>也可以在网页上划词</strong><p>选中文字 → 右键 → 分析正误 / 美化表达</p></div></div>
+      <div class="privacy-line"><span aria-hidden="true">◇</span><p>仅处理你主动提交的文字，请求直连你配置的模型服务。<button class="text-btn" data-go="settings">了解数据使用</button></p></div>
     </section>
-
-    <section class="block">
-      <h2>隐私</h2>
-      <ul class="notes">
-        <li>插件**不读任何网页内容**——只有你自己划选并右键的文本才会被分析。</li>
-        <li>请求包含两处：发给你配置的 LLM 服务商的（划选文本 + 检索到的资料摘要），以及检索词发给 Bing。</li>
-        <li>API Key、历史记录都只存在本机；换浏览器/清缓存就没了。</li>
-      </ul>
-      <div class="row">
-        <button type="button" class="btn btn-ghost" id="clearHistoryBtn">清空历史记录</button>
-      </div>
+    <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <div class="page-heading"><div><span class="eyebrow">YOUR READING NOTES</span><h2>每一次，认真判断</h2></div><button class="text-btn" id="refreshHistory">刷新</button></div>
+      <div class="filters"><label class="sr-only" for="historyQuery">搜索历史记录</label><input id="historyQuery" type="search" placeholder="搜索原文或摘要"><label class="sr-only" for="historyKind">记录类型</label><select id="historyKind"><option value="all">全部类型</option><option value="verify">正误分析</option><option value="polish">美化表达</option></select></div>
+      <p class="note" id="historyMeta"></p><ul class="history-list" id="historyList" aria-label="分析历史"></ul>
+      <div class="list-footer"><span class="note">保存在此浏览器</span><button class="text-btn danger-text" id="clearHistoryBtn">清空历史记录</button></div>
+      <p class="status" id="historyStatus" role="status"></p>
     </section>
-
-    <script type="module" src="./main.ts"></script>
-  </body>
-</html>
+    <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <div class="page-heading"><div><span class="eyebrow">MAKE IT YOURS</span><h2>连接你的思考工具</h2></div><span class="badge" id="configBadge">读取中</span></div>
+      <form id="configForm" class="card" novalidate>
+        <div class="card-head"><h2>模型连接</h2><span class="note">自带 API Key</span></div>
+        <label class="field"><span class="field-label">服务商协议</span><select id="provider"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option></select></label>
+        <label class="field"><span class="field-label">API 地址 <span class="note">Base URL</span></span><input type="text" id="baseUrl" placeholder="https://api.example.com/v1" spellcheck="false" autocomplete="off"></label>
+        <label class="field"><span class="field-label">模型名称</span><input type="text" id="model" placeholder="服务商提供的模型 ID" spellcheck="false" autocomplete="off"></label>
+        <label class="field"><span class="field-label">API Key</span><input type="password" id="apiKey" placeholder="粘贴你的 Key" spellcheck="false" autocomplete="off"><span class="hint" id="keyState"></span></label>
+        <details class="details"><summary>高级模型设置</summary><div class="form-grid"><label class="field"><span class="field-label">最大输出 token</span><input type="number" id="maxTokens" min="256" max="1048576" step="1" value="8192"></label><label class="field"><span class="field-label">推理强度</span><select id="reasoningEffort"><option value="low">低</option><option value="medium">中</option><option value="high">高</option><option value="none">关闭推理</option><option value="">服务商默认</option></select></label></div><p class="hint">推理模型的思考和答案可能共用 token 预算；答案为空时可调高预算。</p></details>
+        <div class="row save-row"><button type="submit" class="btn btn-primary" id="saveBtn">保存配置</button><button type="button" class="btn" id="testBtn">测试连通性</button></div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+      <section class="card"><h2>分析偏好</h2><label class="switch-row"><span class="switch-label">深度搜索<span class="hint">从 Bing 检索资料，辅助核对原文</span></span><input class="switch" type="checkbox" id="enableSearch"></label><label class="field retention"><span class="field-label">历史保留数量</span><select id="historyLimit"><option value="10">最近 10 条</option><option value="20">最近 20 条</option><option value="30">最近 30 条</option></select></label><p class="note">修改后点击上方「保存配置」生效。</p></section>
+      <details class="privacy-details"><summary>隐私与数据去向</summary><p>API Key 和历史仅保存在本机。你提交的文字会发送给所配置的模型服务；深度搜索开启时，检索词会发给 Bing，资料摘要也会发给模型。扩展不读取其余网页内容，无遥测。</p></details>
+    </section>
+  </main>
+  <footer class="foot"><span>正误分析</span><span>多一点依据，少一点想当然。</span></footer>
+  <script type="module" src="./main.ts"></script>
+</body></html>

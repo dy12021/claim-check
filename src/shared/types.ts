@@ -102,6 +102,18 @@ export interface SearchHit {
   query: string;
 }
 
+/**
+ * 检索执行状态独立于最终判断。成功次数按请求计数，资料数按 URL 去重后计数；
+ * 达到条数上限可能提前结束，因此 planned 与 attempted 可以不同。
+ */
+export interface SearchOutcome {
+  status: 'disabled' | 'skipped' | 'empty' | 'partial' | 'failed' | 'success';
+  planned: number;
+  attempted: number;
+  succeeded: number;
+  failed: number;
+}
+
 /** 最终结论：三选一，不许骑墙。 */
 export type Verdict = 'likely_true' | 'likely_false' | 'uncertain';
 
@@ -128,6 +140,9 @@ export interface Pass2Result {
 export interface AnalysisRecord {
   id: string;
   createdAt: string;
+  /** 持久化的任务阶段；旧记录没有此字段。 */
+  stage?: 'parsing' | 'searching' | 'judging' | 'polishing' | 'done' | 'error';
+  searchEnabled?: boolean;
   /** 这一条是「分析正误」还是「美化表达」。老记录没这个字段，当 verify 处理。 */
   kind?: AnalysisKind;
   input: AnalysisInput;
@@ -137,6 +152,8 @@ export interface AnalysisRecord {
     queries: string[];
     /** 搜索失败时的原因（前端要如实显示，不能装作没搜过） */
     error?: string;
+    /** 旧历史记录可能没有该字段，不从命中数反推执行状态。 */
+    outcome?: SearchOutcome;
   };
   pass2: Pass2Result | null;
   /** 「美化」的结果。只有 kind='polish' 时有。 */
@@ -160,7 +177,7 @@ export interface LlmConfig {
    * 实测 MiniMax-M3.1 强制 adaptive thinking，`none` 会被 400 拒绝；
    * 而 `low` 相比默认能快一个数量级（4.8s vs 20-70s），质量没有明显差别。
    */
-  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | null;
   /** 有的服务商用 max_completion_tokens 而不是 max_tokens */
   useMaxCompletionTokens?: boolean;
 }

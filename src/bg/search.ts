@@ -4,7 +4,7 @@ import {
   MAX_HIT_SNIPPET_CHARS,
   SEARCH_ENDPOINT,
 } from '../shared/constants';
-import type { SearchHit } from '../shared/types';
+import type { SearchHit, SearchOutcome } from '../shared/types';
 
 /**
  * 深度搜索：Bing 的 RSS 出口。
@@ -72,48 +72,57 @@ function decodeXml(s: string): string {
     .trim();
 }
 
-/** 搜索一条检索词。失败返回空数组（**不抛**）。 */
+/** 搜索一条检索词。失败返回空数组（**不抛**）；保留旧调用接口。 */
 export async function searchOne(
   query: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<SearchHit[]> {
+  const result = await searchOneOutcome(query, fetchImpl);
+  return result.hits;
+}
+
+type QueryResult = { ok: boolean; hits: SearchHit[] };
+
+/** MV3 service worker 无 DOMParser；用 RSS 外层结构区分 HTML 错页和空 feed。 */
+function isRssResponse(xml: string): boolean {
+  const content = xml.trim().replace(/^<\?xml[^?]*\?>\s*/i, '')
+    .replace(/^(?:<!--[\s\S]*?-->\s*)+/, '').replace(/(?:\s*<!--[\s\S]*?-->)+$/, '').trim();
+  return /^<rss(?:\s[^>]*)?>[\s\S]*?<channel(?:\s[^>]*)?>[\s\S]*?<\/channel\s*>[\s\S]*?<\/rss\s*>\s*$/i.test(content);
+}
+
+async function searchOneOutcome(query: string, fetchImpl: typeof fetch): Promise<QueryResult> {
   const q = normalizeQuery(query);
-  if (!q) return [];
+  if (!q) return { ok: false, hits: [] };
   const url = `${SEARCH_ENDPOINT}?q=${encodeURIComponent(q)}&format=rss`;
   try {
     const res = await fetchImpl(url, {
       headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
       signal: AbortSignal.timeout(15000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { ok: false, hits: [] };
     const xml = await res.text();
-    return parseRss(xml, q);
+    if (!isRssResponse(xml)) return { ok: false, hits: [] };
+    return { ok: true, hits: parseRss(xml, q) };
   } catch {
-    return [];
+    return { ok: false, hits: [] };
   }
 }
 
-/**
- * 搜多条检索词，合并去重。
- *
- * 返回值里的 `error` 说明「搜过但没搜到」还是「根本没搜成」——
- * 前端要如实告诉用户，不能装作搜过了。
- */
+/** 合并去重；独立记录实际请求成功数、失败数和可用资料数。 */
 export async function searchAll(
   queries: string[],
   fetchImpl: typeof fetch = fetch,
-): Promise<{ hits: SearchHit[]; error?: string }> {
+): Promise<{ hits: SearchHit[]; outcome: SearchOutcome; error?: string }> {
   const list = queries.map(normalizeQuery).filter(Boolean);
-  if (list.length === 0) return { hits: [] };
-
   const seen = new Set<string>();
   const hits: SearchHit[] = [];
-  let okCount = 0;
-
+  let succeeded = 0;
+  let failed = 0;
   for (const q of list) {
-    const got = await searchOne(q, fetchImpl);
-    if (got.length > 0) okCount++;
-    for (const h of got) {
+    const result = await searchOneOutcome(q, fetchImpl);
+    if (result.ok) succeeded++;
+    else failed++;
+    for (const h of result.hits) {
       const key = h.url.replace(/[#?].*$/, '');
       if (seen.has(key)) continue;
       seen.add(key);
@@ -123,8 +132,10 @@ export async function searchAll(
     if (hits.length >= MAX_SEARCH_HITS) break;
   }
 
-  if (okCount === 0) {
-    return { hits: [], error: '搜索请求没成功（网络受限或搜索引擎不可达）' };
-  }
-  return { hits };
+  const status: SearchOutcome['status'] = !list.length ? 'skipped'
+    : !succeeded ? 'failed' : failed ? 'partial' : hits.length ? 'success' : 'empty';
+  const outcome: SearchOutcome = { status, planned: list.length, attempted: succeeded + failed, succeeded, failed };
+  return status === 'failed'
+    ? { hits, outcome, error: '搜索请求全部失败（HTTP 请求、网络或 RSS 返回格式异常）' }
+    : { hits, outcome };
 }

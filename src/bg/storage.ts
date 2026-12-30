@@ -9,7 +9,11 @@ import type { AnalysisRecord, LlmConfig, Settings } from '../shared/types';
  */
 
 function promisify<T>(fn: (cb: (v: T) => void) => void): Promise<T> {
-  return new Promise((resolve) => fn(resolve));
+  return new Promise((resolve, reject) => fn((value) => {
+    const error = chrome.runtime?.lastError;
+    if (error) reject(new Error('本机存储读写失败，请检查浏览器存储空间。'));
+    else resolve(value);
+  }));
 }
 
 /** 读一个键。读不到（undefined）或存的是 null 时返回 fallback。 */
@@ -80,11 +84,27 @@ export async function getHistory(): Promise<AnalysisRecord[]> {
   return getJson<AnalysisRecord[]>(STORAGE_KEYS.history, []);
 }
 
-/** 存一条分析记录。超出上限就丢最旧的。 */
+/** Serialize read/modify/write operations so concurrent tasks cannot overwrite each other. */
+let historyQueue: Promise<void> = Promise.resolve();
+function mutateHistory(change: (records: AnalysisRecord[]) => AnalysisRecord[]): Promise<void> {
+  const operation = historyQueue.then(async () => {
+    const records = await getHistory();
+    const settings = await getSettings();
+    const limit = Math.min(MAX_HISTORY, Math.max(1, settings.historyLimit || MAX_HISTORY));
+    await setJson(STORAGE_KEYS.history, change(records).slice(0, limit));
+  });
+  historyQueue = operation.catch(() => {});
+  return operation;
+}
 export async function pushHistory(record: AnalysisRecord): Promise<void> {
-  const history = await getHistory();
-  const next = [record, ...history.filter((r) => r.id !== record.id)].slice(0, MAX_HISTORY);
-  await setJson(STORAGE_KEYS.history, next);
+  await mutateHistory((records) => [record, ...records.filter((item) => item.id !== record.id)]);
+}
+/** Updates do not resurrect records the user deleted while a task was running. */
+export async function updateRecord(record: AnalysisRecord): Promise<void> {
+  await mutateHistory((records) => records.map((item) => item.id === record.id ? record : item));
+}
+export async function deleteRecord(id: string): Promise<void> {
+  await mutateHistory((records) => records.filter((item) => item.id !== id));
 }
 
 /** 按 id 取一条分析。 */
@@ -95,5 +115,5 @@ export async function getRecord(id: string): Promise<AnalysisRecord | null> {
 
 /** 清空历史（不动设置与 Key）。 */
 export async function clearHistory(): Promise<void> {
-  await removeKey(STORAGE_KEYS.history);
+  await mutateHistory(() => []);
 }

@@ -1,6 +1,6 @@
 {
   "name": "claim-check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "划词后一键分析正误：找出可能的逻辑问题、深度搜索、给出公正客观的结论",
@@ -16,7 +16,8 @@
     "e2e:ui": "tsx scripts/e2e-ui.ts",
     "e2e:firstrun": "tsx scripts/e2e-firstrun.ts",
     "e2e:polish": "tsx scripts/e2e-polish.ts",
-    "probe:polish": "tsx scripts/probe-polish.ts"
+    "probe:polish": "tsx scripts/probe-polish.ts",
+    "test:ui": "tsx scripts/ui-smoke.ts"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.0.0-beta.21",

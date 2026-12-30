@@ -197,6 +197,7 @@ async function main(): Promise<void> {
   step = '打开设置面板';
   const popup = await openTab(`chrome-extension://${EXT_ID}/src/popup/index.html`);
   await sleep(1500);
+  await popup.eval(`document.querySelector('[data-tab="settings"]').click()`);
 
   const initial = await popup.eval(`(() => {
     const v = (id) => { const n = document.getElementById(id); return n ? n.value : null; };
@@ -236,7 +237,7 @@ async function main(): Promise<void> {
     const got = await waitFor(async () => {
       const s = await readStatus();
       if (!s || s === before) return null;
-      if (/测试中|保存中|清空中/.test(s)) return null;
+      if (/正在测试|正在保存|测试中|保存中|清空中/.test(s)) return null;
       return s;
     }, timeoutMs, 1000);
     return got ?? '(超时没变)';
@@ -287,9 +288,10 @@ async function main(): Promise<void> {
   );
 
   // ④-3 清空历史
-  const beforeClear = await readStatus();
-  await popup.eval(`(() => { document.getElementById('clearHistoryBtn').click(); return true; })()`);
-  const cleared = await waitStatusChange(beforeClear, 20000);
+  await popup.eval(`document.querySelector('[data-tab="history"]').click()`);
+  await sleep(500);
+  await popup.eval(`(() => { const button = document.getElementById('clearHistoryBtn'); button.click(); button.click(); return true; })()`);
+  const cleared = await waitFor(async () => { const message = await popup.eval(`document.getElementById('historyStatus').textContent`); return String(message).includes('已清空') ? message : null; },20000,500);
   await sleep(800);
   const histAfter = await swEval(`(async () => {
     const b = await chrome.storage.local.get(['history']);
@@ -359,7 +361,7 @@ async function main(): Promise<void> {
   await result.eval(`(() => { document.getElementById('copyBtn').click(); return true; })()`);
   await sleep(1200);
   const copied = await result.eval(
-    `(document.getElementById('copyBtn')||{}).textContent || ''`,
+    `(document.getElementById('actionStatus')||{}).textContent || ''`,
   );
   console.log('  复制按钮反馈：', copied);
   check(
@@ -377,7 +379,7 @@ async function main(): Promise<void> {
   );
   console.log('  记录不存在时的提示：', goneStatus);
   check(
-    goneStatus.includes('找不到') || goneStatus.includes('缺少分析记录'),
+    goneStatus.includes('已被清理') || goneStatus.includes('找不到') || goneStatus.includes('缺少分析记录'),
     '记录不存在时结果页如实报错',
     goneStatus,
   );

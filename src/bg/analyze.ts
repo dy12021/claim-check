@@ -1,6 +1,7 @@
 import type { LlmClient } from './llm/client';
 import { parseJsonResponse } from './llm/client';
-import { searchAll } from './search';
+import { normalizeQuery, searchAll } from './search';
+import { searchSummary } from '../shared/search-status';
 import { MAX_INPUT_CHARS, MAX_SEARCH_QUERIES } from '../shared/constants';
 import type {
   AnalysisInput,
@@ -248,13 +249,18 @@ export async function runAnalysis(
   settings: Settings,
   client: LlmClient,
   fetchImpl: typeof fetch = fetch,
+  onProgress?: (record: AnalysisRecord) => Promise<void>,
 ): Promise<AnalysisRecord> {
   const record: AnalysisRecord = {
     id,
+    searchEnabled:settings.enableSearch,
     createdAt: new Date().toISOString(),
     input,
     pass1: null,
-    search: { hits: [], queries: [] },
+    search: {
+      hits: [], queries: [],
+      ...(!settings.enableSearch ? { outcome: { status: 'disabled' as const, planned: 0, attempted: 0, succeeded: 0, failed: 0 } } : {}),
+    },
     pass2: null,
   };
 
@@ -275,18 +281,28 @@ export async function runAnalysis(
     return record;
   }
   record.pass1 = pass1;
+  const queries = settings.enableSearch ? pass1.queries.map(normalizeQuery).filter(Boolean) : [];
+  record.search.queries = queries;
+  if (settings.enableSearch && !queries.length) {
+    record.search.outcome = { status: 'skipped', planned: 0, attempted: 0, succeeded: 0, failed: 0 };
+  }
+  record.stage = queries.length ? 'searching' : 'judging';
+  await onProgress?.(structuredClone(record));
 
   // ② 深度搜索
-  if (settings.enableSearch && pass1.queries.length > 0) {
-    record.search.queries = pass1.queries;
-    const res = await searchAll(pass1.queries, fetchImpl);
-    record.search.hits = res.hits;
+  if (queries.length) {
+    const res = await searchAll(queries, fetchImpl);
+    record.search.hits = res.hits.slice(0, settings.maxSearchResults);
+    record.search.outcome = res.outcome;
     if (res.error) record.search.error = res.error;
   }
 
+  record.stage = 'judging';
+  await onProgress?.(structuredClone(record));
+
   // ③ 结合资料的最终判断
   try {
-    const raw = await client.complete(buildPass2User(input, record.search.hits), {
+    const raw = await client.complete(buildPass2User(input, record.search.hits) + '\n\n【程序记录的检索状态】\n' + searchSummary(record), {
       system: PASS2_SYSTEM,
       maxTokens: 4000,
     });

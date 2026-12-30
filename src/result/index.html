@@ -1,130 +1,32 @@
 <!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>正误分析</title>
-    <link rel="stylesheet" href="./style.css" />
-  </head>
-  <body>
-    <header class="head">
-      <div class="head-left">
-        <span class="logo">正误分析</span>
-        <span class="sub" id="subtitle">加载中…</span>
-      </div>
-      <div class="head-right">
-        <button type="button" class="btn" id="copyBtn">复制结论</button>
-        <button type="button" class="btn" id="historyBtn">历史</button>
-      </div>
-    </header>
-
-    <main class="wrap" id="main">
-      <section class="quote-box">
-        <div class="quote-label">划选的原文</div>
-        <blockquote id="quote"></blockquote>
-        <div class="quote-src" id="quoteSrc"></div>
-      </section>
-
-      <div id="status" class="status-box"></div>
-
-      <!-- 美化（kind=polish） -->
-      <section id="polishMeaningBox" class="card" hidden>
-        <h2>这段话实际在说什么</h2>
-        <p class="prose" id="polishMeaning"></p>
-      </section>
-
-      <section id="polishRewriteBox" class="card" hidden>
-        <div class="card-head">
-          <h2>去掉情绪化表达后</h2>
-          <button type="button" class="btn" id="copyRewritten">复制这段</button>
-        </div>
-        <div class="rewrite" id="polishRewritten"></div>
-        <p class="warn" id="polishLeftover" hidden></p>
-        <p class="note">立场没变，只是把情绪化的说法换掉了。复制后粘回原来的输入框就能用。</p>
-      </section>
-
-      <section id="polishToneBox" class="card" hidden>
-        <h2>原文的情绪基调</h2>
-        <p class="prose" id="polishTone"></p>
-      </section>
-
-      <section id="polishEmotionalBox" class="card" hidden>
-        <h2>情绪化用词</h2>
-        <ul class="list" id="polishEmotional"></ul>
-      </section>
-
-      <section id="verdictBox" class="verdict-box" hidden>
-        <div class="verdict-head">
-          <span class="verdict-label" id="verdictLabel"></span>
-          <span class="verdict-conf" id="verdictConf"></span>
-        </div>
-        <p class="verdict-text" id="verdictText"></p>
-        <div class="meter"><i id="verdictMeter"></i></div>
-      </section>
-
-      <section id="analysisBox" class="card" hidden>
-        <h2>分析</h2>
-        <div class="prose" id="analysis"></div>
-      </section>
-
-      <div class="two-col">
-        <section id="claimsBox" class="card" hidden>
-          <h2>这段话的主张</h2>
-          <ul class="list" id="claims"></ul>
-        </section>
-
-        <section id="issuesBox" class="card" hidden>
-          <h2>可能的逻辑问题</h2>
-          <ul class="list" id="issues"></ul>
-        </section>
-      </div>
-
-      <div class="two-col">
-        <section id="assumptionsBox" class="card" hidden>
-          <h2>没说出口的前提</h2>
-          <ul class="list" id="assumptions"></ul>
-        </section>
-
-        <section id="missingBox" class="card" hidden>
-          <h2>还缺什么证据</h2>
-          <ul class="list" id="missing"></ul>
-        </section>
-      </div>
-
-      <div class="two-col">
-        <section id="supportedBox" class="card" hidden>
-          <h2>有支撑的部分</h2>
-          <ul class="list" id="supported"></ul>
-        </section>
-
-        <section id="challengedBox" class="card" hidden>
-          <h2>存疑的部分</h2>
-          <ul class="list" id="challenged"></ul>
-        </section>
-      </div>
-
-      <section id="notCoveredBox" class="card" hidden>
-        <h2>证据没覆盖、无法判断</h2>
-        <ul class="list" id="notCovered"></ul>
-      </section>
-
-      <section id="sourcesBox" class="card" hidden>
-        <h2>深度搜索到的资料</h2>
-        <div class="sources-meta" id="sourcesMeta"></div>
-        <ol class="sources" id="sources"></ol>
-      </section>
-
-      <section id="followUpsBox" class="card" hidden>
-        <h2>值得继续查的问题</h2>
-        <ul class="list" id="followUps"></ul>
-      </section>
-
-      <section id="historyBox" class="card" hidden>
-        <h2>历史分析</h2>
-        <ul class="history" id="history"></ul>
-      </section>
-    </main>
-
-    <script type="module" src="./result.ts"></script>
-  </body>
-</html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>正误分析 · 阅读报告</title><link rel="stylesheet" href="./style.css"></head>
+<body>
+<header class="head"><a class="head-brand" href="./index.html"><span class="brand-mark" aria-hidden="true">✓</span><span><span class="eyebrow">CLAIM CHECK</span><strong>正误分析</strong></span></a><span class="head-separator"></span><span class="sub" id="subtitle">阅读报告</span><div class="head-right"><button class="btn btn-primary" id="copyBtn" disabled>复制结论</button><button class="btn" id="exportBtn" disabled>导出报告</button><button class="btn" id="historyBtn" aria-expanded="false" aria-controls="historyBox">历史记录</button><a class="btn btn-ghost" href="../popup/index.html" target="_blank" rel="noopener">设置</a></div></header>
+<main class="wrap" id="main">
+<section class="card library" id="historyBox" hidden><div class="card-head"><div><span class="eyebrow">YOUR READING NOTES</span><h2>历史分析</h2></div><button class="text-btn" id="closeHistory">收起</button></div><div class="filters"><label class="sr-only" for="historyQuery">搜索历史记录</label><input id="historyQuery" type="search" placeholder="搜索原文或摘要"><label class="sr-only" for="historyKind">记录类型</label><select id="historyKind"><option value="all">全部类型</option><option value="verify">正误分析</option><option value="polish">美化表达</option></select></div><p class="note" id="historyMeta"></p><ul class="history-list" id="history"></ul></section>
+<div class="report-heading" id="reportHeading"><div><span class="eyebrow" id="reportKind">ANALYSIS REPORT</span><h1 id="reportTitle">把观点，放回证据里。</h1><p id="reportMeta">从原文出发，让每一个判断有据可循。</p></div><button class="btn" id="retryBtn" hidden>重新分析 ↗</button></div>
+<p class="status" id="actionStatus" role="status" aria-live="polite"></p>
+<div id="status" class="status-box" role="status" aria-live="polite" hidden></div>
+<div class="report-layout" id="reportLayout" hidden>
+<aside class="report-aside">
+  <section class="quote-box"><div class="quote-label"><span class="section-number">01</span> 分析原文</div><blockquote id="quote"></blockquote><a class="quote-src" id="quoteSrc" target="_blank" rel="noopener noreferrer" hidden></a></section>
+  <section class="rail-card"><h2>处理过程</h2><ol class="progress" id="progress"></ol><p class="note" id="progressNote"></p></section>
+  <section class="report-note"><span aria-hidden="true">◇</span><p>结论来自模型对原文及所列资料的分析，仍需结合出处核对。把握程度表示模型判断，不等于事实概率。</p></section>
+</aside>
+<article class="report-body" aria-label="分析结果">
+  <section id="verdictBox" class="verdict-box" hidden><span class="eyebrow">THE VERDICT</span><div class="verdict-head"><span class="verdict-label" id="verdictLabel"></span><span class="verdict-conf" id="verdictConf"></span></div><p class="verdict-text" id="verdictText"></p><div class="meter"><i id="verdictMeter"></i></div></section>
+  <section id="summaryBox" class="card" hidden><h2>先看这段话在说什么</h2><p class="prose" id="summary"></p></section>
+  <section id="polishMeaningBox" class="card" hidden><span class="eyebrow">THE MEANING</span><h2>这段话实际在说什么</h2><p class="prose" id="polishMeaning"></p></section>
+  <section id="polishRewriteBox" class="card rewrite-card" hidden><div class="card-head"><h2>去掉情绪化表达后</h2><button class="btn" id="copyRewritten">复制这段</button></div><div class="rewrite" id="polishRewritten"></div><p class="warn" id="polishLeftover" hidden></p><p class="note">保留原文立场，换一种更清楚的说法。使用前请确认语义与你的原意一致。</p></section>
+  <div class="two-col"><section id="polishToneBox" class="card" hidden><h2>原文的情绪基调</h2><p class="prose" id="polishTone"></p></section><section id="polishEmotionalBox" class="card" hidden><h2>情绪化用词</h2><ul class="list" id="polishEmotional"></ul></section></div>
+  <section id="analysisBox" class="card" hidden><h2><span class="section-number">02</span> 分析与判断</h2><div class="prose" id="analysis"></div></section>
+  <div class="two-col"><section id="supportedBox" class="card evidence-positive" hidden><h2>有支撑的部分</h2><ul class="list" id="supported"></ul></section><section id="challengedBox" class="card evidence-challenged" hidden><h2>存疑的部分</h2><ul class="list" id="challenged"></ul></section></div>
+  <div class="two-col"><section id="claimsBox" class="card" hidden><h2>这段话的主张</h2><ul class="list" id="claims"></ul></section><section id="issuesBox" class="card" hidden><h2>可能的逻辑问题</h2><ul class="list" id="issues"></ul></section></div>
+  <div class="two-col"><section id="assumptionsBox" class="card" hidden><h2>没说出口的前提</h2><ul class="list" id="assumptions"></ul></section><section id="missingBox" class="card" hidden><h2>还缺什么证据</h2><ul class="list" id="missing"></ul></section></div>
+  <section id="notCoveredBox" class="card" hidden><h2>证据没覆盖、无法判断</h2><ul class="list" id="notCovered"></ul></section>
+  <section id="sourcesBox" class="card" hidden><h2><span class="section-number">03</span> 资料与出处</h2><div class="sources-meta" id="sourcesMeta"></div><ol class="sources" id="sources"></ol></section>
+  <section id="followUpsBox" class="card" hidden><h2>值得继续查的问题</h2><ul class="list" id="followUps"></ul></section>
+  <div class="report-end"><span>END OF REPORT</span><p>保留疑问，也是认真思考的一部分。</p></div>
+</article>
+</div>
+</main><script type="module" src="./result.ts"></script></body></html>

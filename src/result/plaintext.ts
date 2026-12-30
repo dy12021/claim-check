@@ -1,4 +1,5 @@
 import type { AnalysisRecord } from '../shared/types';
+import { searchSummary } from '../shared/search-status';
 
 /**
  * 把一条分析记录拼成纯文本，方便用户复制走。
@@ -15,6 +16,7 @@ export function buildPlainText(rec: AnalysisRecord): string {
   lines.push(rec.input.text);
   if (rec.input.pageUrl) lines.push(`（${rec.input.pageUrl}）`);
   lines.push('');
+  if (rec.error) lines.push(`【处理失败】${rec.error}`, '');
   if (rec.pass2) {
     lines.push('【结论】');
     lines.push(
@@ -22,6 +24,12 @@ export function buildPlainText(rec: AnalysisRecord): string {
     );
     lines.push('');
     lines.push(rec.pass2.analysis);
+  }
+  for (const [label, values] of [['有支撑的部分', rec.pass2?.supported], ['存疑的部分', rec.pass2?.challenged]] as const) {
+    if (values?.length) {
+      lines.push('', `【${label}】`);
+      for (const value of values) lines.push(`· ${value.point}${value.evidence ? `（依据：${value.evidence}）` : ''}`);
+    }
   }
   if (rec.pass1?.logicIssues.length) {
     lines.push('');
@@ -40,6 +48,7 @@ export function buildPlainText(rec: AnalysisRecord): string {
     lines.push('【证据没覆盖、无法判断】');
     for (const n of rec.pass2.notCovered) lines.push(`· ${n}`);
   }
+  lines.push('', '【检索状态】', searchSummary(rec));
   if (rec.search.hits.length) {
     lines.push('');
     lines.push('【检索到的资料】');
@@ -61,6 +70,8 @@ function buildPolishText(rec: AnalysisRecord): string {
   lines.push('【划选的原文】');
   lines.push(rec.input.text);
   lines.push('');
+  if (rec.error) lines.push(`【处理失败】${rec.error}`, '');
+  if (p?.leftover?.length) lines.push(`【需检查】仍有情绪化表达：${p.leftover.join('、')}`, '');
   if (p?.meaning) {
     lines.push('【这段话实际在说什么】');
     lines.push(p.meaning);

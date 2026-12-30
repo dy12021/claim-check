@@ -153,13 +153,14 @@ async function main(): Promise<void> {
     };
   })()`);
   console.log('  面板状态：', JSON.stringify(pstate));
-  check(String(pstate.keyState).includes('尚未保存'), '面板明确说「尚未保存 Key」', pstate.keyState);
+  check(/尚未保存|尚未配置/.test(String(pstate.keyState)), '面板明确说「尚未保存 Key」', pstate.keyState);
   check(pstate.apiKey === '', 'Key 输入框为空');
   check(String(pstate.model).length > 0, '但其它默认值仍回填了（模型名等）', String(pstate.model));
 
   console.log('\n[3/4] 没配 Key 就点「测试连通性」');
   step = '点测试连通性';
   const before = String(await popup.eval(`(document.getElementById('status')||{}).textContent || ''`));
+  await popup.eval(`document.querySelector('[data-tab="settings"]').click()`);
   await popup.eval(`(() => { document.getElementById('testBtn').click(); return true; })()`);
   const got = await waitFor(async () => {
     const s = String(await popup.eval(`(document.getElementById('status')||{}).textContent || ''`));
