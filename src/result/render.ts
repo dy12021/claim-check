@@ -62,13 +62,14 @@ export function renderRecord(record: AnalysisRecord): void {
     const confidence = Number.isFinite(result.confidence) ? Math.max(0,Math.min(1,result.confidence)) : 0;
     el('verdictBox').dataset['verdict'] = verdict;
     el('verdictLabel').textContent = VERDICT_LABEL[verdict]; el('verdictLabel').className = `verdict-label ${CLASSES[verdict]}`;
-    el('verdictConf').textContent = `模型把握程度 ${Math.round(confidence * 100)}%`;
+    el('verdictConf').textContent = result.evidenceLimited ? '未获取外部资料' : `模型把握程度 ${Math.round(confidence * 100)}%`;
     el('verdictText').textContent = result.verdictText;
+    el('verdictMeter').parentElement!.hidden = !!result.evidenceLimited;
     el('verdictMeter').style.width = `${confidence * 100}%`; el('verdictMeter').className = CLASSES[verdict]; show('verdictBox',true);
     if (result.analysis) { el('analysis').textContent = result.analysis; show('analysisBox',true); }
   }
   const claims = record.pass1?.claims ?? [];
-  if (claims.length) { el('claims').innerHTML = claims.map((claim) => `<li>${escapeHtml(claim.text)} <span class="ev">把握：${escapeHtml(claim.confidence)}</span></li>`).join(''); show('claimsBox',true); }
+  if (claims.length) { el('claims').innerHTML = claims.map((claim) => `<li>${escapeHtml(claim.text)}${record.pass2?.evidenceLimited ? '' : ` <span class="ev">把握：${escapeHtml(claim.confidence)}</span>`}</li>`).join(''); show('claimsBox',true); }
   const issues = record.pass1?.logicIssues ?? [];
   if (issues.length) { el('issues').innerHTML = issues.map((issue) => `<li><span class="type">${escapeHtml(issue.type)}</span>${issue.quote ? `<span class="q">${escapeHtml(issue.quote)}</span>` : ''}${escapeHtml(issue.explanation)}</li>`).join(''); show('issuesBox',true); }
   list('assumptions',record.pass1?.assumptions ?? []); list('missing',record.pass1?.missingEvidence ?? []);

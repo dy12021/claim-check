@@ -120,8 +120,10 @@ export type Verdict = 'likely_true' | 'likely_false' | 'uncertain';
 /** 第二阶段：结合检索资料后的公正分析。 */
 export interface Pass2Result {
   verdict: Verdict;
-  /** 0-1 */
+  /** 0-1；无外部资料时置 0，且不显示为模型把握程度。 */
   confidence: number;
+  /** 新报告未获得可供第二阶段使用的资料；保留旧报告兼容性。 */
+  evidenceLimited?: true;
   /** 给人看的一句话结论 */
   verdictText: string;
   /** 分析正文 */

@@ -307,7 +307,19 @@ export async function runAnalysis(
       maxTokens: 4000,
     });
     const pass2 = parsePass2(raw);
-    if (pass2) record.pass2 = pass2;
+    if (pass2) {
+      // The model can still invent positive/negative verdicts and sources when
+      // given an empty search result. Keep the first-pass structural analysis;
+      // the program, not the model, determines whether evidence was retrieved.
+      record.pass2 = record.search.hits.length ? pass2 : {
+        verdict: 'uncertain', confidence: 0, evidenceLimited: true,
+        verdictText: '未获取外部资料，无法核验事实主张',
+        analysis: '仅根据原文进行结构分析；以下主张、逻辑问题与前提未经外部资料核验。',
+        supported: [], challenged: [],
+        notCovered: pass1.missingEvidence.length ? [...pass1.missingEvidence] : [],
+        followUps: [],
+      };
+    }
     else record.error = '最终分析失败：模型输出不是预期的 JSON';
   } catch (e) {
     record.error = `最终分析失败：${e instanceof Error ? e.message : String(e)}`;

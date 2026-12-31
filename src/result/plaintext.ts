@@ -20,10 +20,11 @@ export function buildPlainText(rec: AnalysisRecord): string {
   if (rec.pass2) {
     lines.push('【结论】');
     lines.push(
-      `${rec.pass2.verdictText}（把握程度 ${(rec.pass2.confidence * 100).toFixed(0)}%）`,
+      rec.pass2.evidenceLimited ? rec.pass2.verdictText : `${rec.pass2.verdictText}（把握程度 ${(rec.pass2.confidence * 100).toFixed(0)}%）`,
     );
     lines.push('');
     lines.push(rec.pass2.analysis);
+    if (rec.pass2.evidenceLimited && rec.pass1?.summary) lines.push('', '【原文结构概述】', rec.pass1.summary);
   }
   for (const [label, values] of [['有支撑的部分', rec.pass2?.supported], ['存疑的部分', rec.pass2?.challenged]] as const) {
     if (values?.length) {

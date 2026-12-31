@@ -13,7 +13,7 @@ const screenshots = join(root,'docs'); mkdirSync(screenshots,{ recursive:true })
 const downloads = join(profile,'downloads'); mkdirSync(downloads);
 let count = 0;
 const calls: { model:string; effort?:string }[] = [];
-const analysis = { verdict:'uncertain',confidence:0.76,verdictText:'相关性不能直接证明因果关系',analysis:'观察到同时发生的现象，不能据此证明咖啡是效率提高的原因。\n还需排除睡眠、工作类型与个体差异等因素。',supported:[{ point:'研究报告了相关性',evidence:'原文陈述' }],challenged:[{ point:'因果推论缺少对照实验',evidence:'原文未提供实验设计' }],notCovered:['研究样本和方法尚不清楚'],followUps:['是否有控制睡眠与工作类型的对照研究？'] };
+const analysis = { verdict:'likely_true',confidence:0.99,verdictText:'相关性不能直接证明因果关系',analysis:'观察到同时发生的现象，不能据此证明咖啡是效率提高的原因。\n还需排除睡眠、工作类型与个体差异等因素。',supported:[{ point:'研究报告了相关性',evidence:'虚构公报' }],challenged:[{ point:'因果推论缺少对照实验',evidence:'原文未提供实验设计' }],notCovered:['研究样本和方法尚不清楚'],followUps:['是否有控制睡眠与工作类型的对照研究？'] };
 const pass1 = { kind:'argument',summary:'由咖啡与效率的相关性，推导多喝咖啡会提高效率。',claims:[{ text:'多喝咖啡就能提高工作效率',confidence:'低' }],logicIssues:[{ quote:'只要多喝咖啡就能提高工作效率',type:'相关不等于因果',explanation:'观察性研究不能直接排除其他解释。' }],assumptions:['咖啡是效率差异的原因'],missingEvidence:['控制变量的实验结果'],queries:['咖啡 工作效率'] };
 const polish = { tone:'强烈不满',meaning:'作者没有考虑实际情况。',rewritten:'这个方案没有充分考虑实际情况，建议补充具体场景的验证。',emotional:[] };
 const server = createServer(async (req,res) => {
@@ -131,14 +131,22 @@ try {
     await wait(async () => (await storage(popup,['history'])).history?.[0]?.pass2,'manual analysis finishes');
     const record = (await storage(popup,['history'])).history[0];
     check(record.stage === 'done' && record.pass1.summary,'task stores real progress and final analysis');
+    check(record.pass2.evidenceLimited === true && record.pass2.verdict === 'uncertain' && record.pass2.supported.length === 0,'no-source fixture cannot store the model invented verdict or citation');
     const report = await open(`src/result/index.html?id=${record.id}`,1180,950);
     await wait(async () => !(await report.eval('document.getElementById("verdictBox").hidden')),'report verdict');
     check(String(await text(report,'summary')).includes('相关性'),'report shows the original argument summary');
     check(String(await text(report,'sourcesMeta')).includes('未检索'),'report honestly labels absence of external sources');
+    check(await report.eval('document.getElementById("verdictBox").dataset.verdict === "uncertain" && document.getElementById("verdictMeter").parentElement.hidden'),'no-source verdict is uncertain and confidence meter hidden');
+    check(String(await text(report,'verdictConf')).includes('未获取外部资料'),'report labels evidence limitation instead of percentage');
+    check(!String(await text(report,'claims')).includes('把握：'),'unverified claim list omits factual confidence labels');
     await shot(report,'ui-report.png');
+    await report.eval('Object.defineProperty(navigator.clipboard, "writeText", {value: async value => {window.__qaCopied = value;}, configurable: true})');
     await click(report,'#copyBtn'); await wait(async () => String(await text(report,'actionStatus')).includes('已复制'),'copy report');
     await click(report,'#exportBtn'); await wait(async () => readdirSync(downloads).some((file) => file.endsWith('.txt')),'export file');
     check(readdirSync(downloads).some((file) => file.endsWith('.txt')),'report exports a downloadable text artifact');
+    const exported = readFileSync(join(downloads,readdirSync(downloads).find((file) => file.endsWith('.txt'))!),'utf8');
+    check(exported === await report.eval('window.__qaCopied'),'actual copy button and export output are identical');
+    check(exported.includes('未获取外部资料') && !exported.includes('99%') && !exported.includes('虚构公报'),'export excludes fabricated support and confidence');
     await report.send('Emulation.setDeviceMetricsOverride',{ width:390,height:844,deviceScaleFactor:1,mobile:false });
     check(await report.eval('document.body.scrollWidth <= innerWidth'),'report fits a narrow mobile viewport'); await shot(report,'ui-report-mobile.png');
     await click(popup,'#polishBtn'); await wait(async () => (await storage(popup,['history'])).history?.[0]?.polish,'polish result');
